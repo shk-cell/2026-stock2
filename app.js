@@ -291,6 +291,13 @@ async function loadRankingAndHistory(user) {
     let hHtml = "";
     hSnaps.docs.forEach(d => {
       const h         = d.data();
+      if (h.type === "ADJUSTMENT") {
+        hHtml += `<div class="item-flex">
+          <span style="font-size:12px; color:var(--txt); font-weight:700;">정산 조정 ${escHtml(h.symbol)}</span>
+          <span style="font-size:11px; color:var(--muted);">${money(h.total)}</span>
+        </div>`;
+        return;
+      }
       const isBuy     = h.type === "BUY";
       const typeLabel = isBuy ? "🔴 매수" : "🔵 매도";
       const typeColor = isBuy ? "var(--up)" : "var(--down)";
