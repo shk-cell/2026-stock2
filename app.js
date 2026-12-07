@@ -2,30 +2,10 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/fireba
 import { getFirestore, doc, getDoc, collection, getDocs, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 import { getAuth, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { firebaseConfig, CF_BASE } from "./config.js";
-import { getSiteAccess, watchSiteAccess, CLOSED_MESSAGE } from "./site-access.js";
 
 const app = initializeApp(firebaseConfig);
 const db  = getFirestore(app);
 const auth = getAuth(app);
-let accessAllowed = false, accessAdmin = false, stopSiteAccess = null, closing = false;
-
-async function closeStudentAccess() {
-  accessAllowed = false;
-  document.body.classList.add("access-pending");
-  if (closing) return;
-  closing = true;
-  try { await signOut(auth); }
-  finally { window.location.replace("closed.html"); }
-}
-
-async function ensureAccess() {
-  if (!auth.currentUser || !accessAllowed) throw new Error(CLOSED_MESSAGE);
-  if (accessAdmin) return;
-  if (!(await getSiteAccess(db))) {
-    await closeStudentAccess();
-    throw new Error(CLOSED_MESSAGE);
-  }
-}
 
 const TRADE_URL   = `${CF_BASE}/tradeStock`;
 const QUOTE_URL   = `${CF_BASE}/quote`;
@@ -38,14 +18,8 @@ const escHtml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").re
 const escAttr = (s) => escHtml(JSON.stringify(String(s)));
 
 async function authFetch(url) {
-  await ensureAccess();
   const idToken = await auth.currentUser.getIdToken();
-  const response = await fetch(url, { headers: { "Authorization": `Bearer ${idToken}` } });
-  if (response.status === 403 && !accessAdmin) {
-    const data = await response.clone().json().catch(() => ({}));
-    if (data.code === "SITE_CLOSED") await closeStudentAccess();
-  }
-  return response;
+  return fetch(url, { headers: { "Authorization": `Bearer ${idToken}` } });
 }
 
 let curPrice = 0, curSym = "", lastRefresh = 0;
@@ -56,7 +30,7 @@ function updateTimer() {
   if (!msgElem) return;
   const diff = Date.now() - lastRefresh;
   const isExp = lastRefresh === 0 || diff >= 3600000;
-  if ($("buyBtn")) $("buyBtn").disabled = !accessAllowed || isExp || !curSym;
+  if ($("buyBtn")) $("buyBtn").disabled = isExp || !curSym;
   msgElem.textContent = isExp
     ? "시세 갱신 필요"
     : `거래 가능: ${Math.floor((3600000 - diff) / 60000)}분 ${Math.floor(((3600000 - diff) % 60000) / 1000)}초`;
@@ -144,7 +118,6 @@ async function fetchQuote(symbolOverride = null) {
 }
 
 async function callTradeAPI(payload) {
-  await ensureAccess();
   const user    = auth.currentUser;
   const idToken = await user.getIdToken();
   const res = await fetch(TRADE_URL, {
@@ -152,9 +125,7 @@ async function callTradeAPI(payload) {
     headers: { "Content-Type": "application/json", "Authorization": `Bearer ${idToken}` },
     body:    JSON.stringify({ data: payload })
   });
-  const result = await res.json();
-  if (result.data?.code === "SITE_CLOSED") await closeStudentAccess();
-  return result;
+  return await res.json();
 }
 
 async function buyStock() {
@@ -293,7 +264,7 @@ async function refreshData() {
 async function loadRankingAndHistory(user) {
   try {
     const idToken = await user.getIdToken();
-    const rankRes = await authFetch(RANKING_URL);
+    const rankRes = await fetch(RANKING_URL, { headers: { "Authorization": `Bearer ${idToken}` } });
     const rankData = await rankRes.json();
 
     if (rankData.ok) {
@@ -363,29 +334,11 @@ if ($("globalRefreshBtn")) $("globalRefreshBtn").onclick = globalRefresh;
 if ($("logoutBtn"))     $("logoutBtn").onclick      = () => signOut(auth).then(() => { window.location.href = "login.html"; });
 window.sellStock = sellStock;
 
-onAuthStateChanged(auth, async (u) => {
-  if (stopSiteAccess) { stopSiteAccess(); stopSiteAccess = null; }
-  accessAllowed = false;
+onAuthStateChanged(auth, (u) => {
   if (u) {
-    try {
-      const tokenResult = await u.getIdTokenResult();
-      accessAdmin = tokenResult.claims.admin === true;
-      if (accessAdmin) { window.location.replace("admin.html"); return; }
-      if (!(await getSiteAccess(db))) { await closeStudentAccess(); return; }
-      accessAllowed = true;
-      document.body.classList.remove("access-pending");
-      let started = false;
-      stopSiteAccess = watchSiteAccess(db, state => {
-        accessAllowed = state.enabled;
-        document.body.classList.toggle("access-pending", !state.enabled);
-        if (state.confirmed && !state.enabled) closeStudentAccess();
-        if (state.enabled && !started) { started = true; globalRefresh(); }
-      }, () => closeStudentAccess());
-    } catch (error) {
-      console.error("학생 접속 확인 실패:", error);
-      await closeStudentAccess();
-    }
+    if ($("dashView")) $("dashView").style.display = "block";
+    globalRefresh();
   } else {
-    if (!closing) window.location.replace("login.html");
+    window.location.href = "login.html";
   }
 });

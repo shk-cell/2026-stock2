@@ -30,7 +30,7 @@ function renderSiteAccess() {
   button.textContent = siteSaving ? "저장 중..." : siteEnabled === null
     ? "운영 상태 확인 중" : siteEnabled ? "학생 접속 OFF로 전환" : "학생 접속 ON으로 전환";
   $("siteAccessStatus").textContent = siteEnabled === null ? "운영 상태를 확인하는 중입니다."
-    : siteEnabled ? "ON · 학생 접속과 거래가 가능합니다." : "OFF · 학생 접속과 거래가 중지되었습니다.";
+    : siteEnabled ? "ON · 학생 로그인이 가능합니다." : "OFF · 학생 로그인이 중지되었습니다.";
 }
 
 $("siteAccessToggle").onclick = async () => {
@@ -41,9 +41,9 @@ $("siteAccessToggle").onclick = async () => {
   renderSiteAccess();
   try {
     const token = await auth.currentUser.getIdToken();
-    const response = await fetch(`${CF_BASE}/setSiteAccess`, { method: "POST",
+    const response = await fetch(CREATE_USER_URL, { method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
-      body: JSON.stringify({ data: { enabled } }) });
+      body: JSON.stringify({ data: { action: "SET_SITE_ACCESS", enabled } }) });
     const result = await response.json();
     if (!response.ok || !result.ok) throw new Error(result.error || "운영 상태 변경 실패");
   } catch (error) {

@@ -280,7 +280,6 @@
   <!-- 로그인 카드 -->
   <div class="card">
     <div class="card-title">로그인</div>
-    <p id="siteAccessNotice" role="status" style="font-size:12px;line-height:1.8;color:#b45309;margin-bottom:16px;">운영 상태를 확인하는 중입니다.</p>
 
     <div class="field">
       <label>이메일</label>
@@ -315,22 +314,11 @@
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-  import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-  import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+  import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
   import { firebaseConfig } from "./config.js";
-  import { getSiteAccess, watchSiteAccess } from "./site-access.js";
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
-  const db = getFirestore(app);
-  let redirecting = false;
-  watchSiteAccess(db, state => {
-    document.getElementById("siteAccessNotice").textContent = !state.confirmed
-      ? "운영 상태를 확인하는 중입니다." : state.enabled ? "학생 접속이 가능합니다."
-      : "학생 접속이 중지되었습니다. 관리자만 로그인할 수 있습니다.";
-  }, () => {
-    document.getElementById("siteAccessNotice").textContent = "운영 상태를 확인하지 못했습니다. 학생 접속은 연결 복구 후 가능합니다.";
-  });
 
   const loginBtn  = document.getElementById("loginBtn");
   const errorMsg  = document.getElementById("errorMsg");
@@ -375,28 +363,17 @@
 
   // ── 역할에 따라 페이지 이동 ──────────────────────────────
   async function redirectByRole(user) {
-    if (redirecting) return;
-    redirecting = true;
+    // 관리자 판별: admin 커스텀 클레임
     try {
       const tokenResult = await user.getIdTokenResult();
       if (tokenResult.claims.admin === true) {
-        window.location.replace("admin.html");
+        window.location.href = "admin.html";
         return;
       }
-      if (!(await getSiteAccess(db))) {
-        await signOut(auth);
-        window.location.replace("closed.html");
-        return;
-      }
-      window.location.replace("index.html");
-    } catch (error) {
-      showError("운영 상태를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.");
-      await signOut(auth).catch(() => {});
-    } finally {
-      redirecting = false;
-      loginBtn.disabled = false;
-      loginBtn.textContent = "로그인";
-    }
+    } catch (e) {}
+
+    // 그 외 → 학생 투자 화면
+    window.location.href = "index.html";
   }
 
   function showError(msg) {

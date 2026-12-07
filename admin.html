@@ -185,7 +185,7 @@
     <div>
       <h2 id="siteControlTitle">학생 접속 관리</h2>
       <p id="siteAccessStatus" role="status" aria-live="polite">운영 상태를 확인하는 중입니다.</p>
-      <p>OFF 상태에서는 학생 로그인이 차단됩니다. 접속 중인 학생의 거래도 중지되며, 관리자 로그인은 유지됩니다.</p>
+      <p>OFF에서는 학생 로그인만 차단합니다. 관리자 로그인과 기존 랭킹·투자 기록은 유지됩니다.</p>
       <p id="siteAccessError" role="alert"></p>
     </div>
     <button id="siteAccessToggle" type="button" class="btn btn-outline btn-sm" role="switch" aria-checked="false" disabled>운영 상태 확인 중</button>
@@ -239,6 +239,6 @@
     </div>
   </div>
 
-<script type="module" src="./admin.js?v=20261207-access"></script>
+<script type="module" src="./admin.js?v=20261207-login-only"></script>
 </body>
 </html>
