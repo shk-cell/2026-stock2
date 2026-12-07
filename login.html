@@ -345,7 +345,9 @@
       const cred = await signInWithEmailAndPassword(auth, email, pw);
       await redirectByRole(cred.user);
     } catch (e) {
-      showError("이메일 또는 비밀번호가 올바르지 않습니다.");
+      showError(e.code === "auth/user-disabled"
+        ? "학생 로그인이 중지되었습니다. 선생님의 안내를 기다려 주세요."
+        : "이메일 또는 비밀번호가 올바르지 않습니다.");
       loginBtn.disabled = false;
       loginBtn.textContent = "로그인";
     }

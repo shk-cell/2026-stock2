@@ -123,6 +123,21 @@
     .rank-info { flex: 1; }
     .rank-name { font-size: 13px; font-weight: 500; }
     .rank-asset { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: var(--accent); }
+    .rank-student + .rank-student { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 12px; }
+    .rank-info { min-width: 0; overflow-wrap: anywhere; }
+    .rank-asset { flex-shrink: 0; }
+    .rank-history { margin: 0 14px 12px 56px; font-size: 12px; }
+    .rank-history summary { cursor: pointer; color: var(--accent); padding: 8px 0; overflow-wrap: anywhere; }
+    .rank-history button[hidden] { display: none; }
+    .history-status { color: var(--muted); margin: 8px 0; line-height: 1.7; }
+    .history-scroll { overflow-x: auto; max-height: 360px; margin-bottom: 10px; }
+    .history-table { width: 100%; border-collapse: collapse; white-space: nowrap; font-size: 12px; }
+    .history-table th, .history-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: right; }
+    .history-table th { position: sticky; top: 0; background: var(--card2); color: var(--muted); }
+    .history-table th:nth-child(-n+3), .history-table td:nth-child(-n+3) { text-align: left; }
+    .trade-buy { color: var(--danger); font-weight: 700; }
+    .trade-sell { color: var(--accent); font-weight: 700; }
+    #rankingSummary { line-height: 1.8; }
 
     /* 알림 */
     .alert { padding: 12px 16px; border-radius: 10px; font-size: 13px; margin-bottom: 14px; display: none; }
@@ -135,13 +150,20 @@
     .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(10,127,176,0.2); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.6s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
     .hidden { display: none !important; }
+    .site-control { max-width:1100px; margin:20px auto 0; padding:18px 22px; border:1px solid var(--border); border-radius:12px; background:var(--card); display:flex; align-items:center; justify-content:space-between; gap:18px; }
+    .site-control[hidden] { display:none; }
+    .site-control h2 { margin:0 0 6px; font-size:16px; }
+    .site-control p { margin:4px 0; font-size:12px; color:var(--muted); line-height:1.7; }
+    .site-control button { flex-shrink:0; }
     .fade-in { animation: fadeIn 0.3s ease; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
     @media (max-width: 600px) {
+      .site-control { margin:16px; padding:16px; flex-wrap:wrap; }
       .form-grid, .form-grid.cols-3 { grid-template-columns: 1fr; }
       .stats-grid { grid-template-columns: 1fr 1fr; }
       .tab-content { padding: 16px; }
+      .rank-history { margin-left: 14px; }
     }
   </style>
 </head>
@@ -158,6 +180,16 @@
       <button id="logoutBtn" class="btn btn-outline btn-sm">로그아웃</button>
     </div>
   </div>
+
+  <section id="siteControl" class="site-control" hidden aria-labelledby="siteControlTitle">
+    <div>
+      <h2 id="siteControlTitle">학생 접속 관리</h2>
+      <p id="siteAccessStatus" role="status" aria-live="polite">운영 상태를 확인하는 중입니다.</p>
+      <p>OFF에서는 학생 로그인만 차단합니다. 관리자 로그인과 기존 랭킹·투자 기록은 유지됩니다.</p>
+      <p id="siteAccessError" role="alert"></p>
+    </div>
+    <button id="siteAccessToggle" type="button" class="btn btn-outline btn-sm" role="switch" aria-checked="false" disabled>운영 상태 확인 중</button>
+  </section>
 
   <!-- 탭 네비 -->
   <div class="tab-nav" id="tabNav">
@@ -196,12 +228,17 @@
   <!-- 전체 랭킹 -->
   <div id="tab-ranking" class="tab-content fade-in">
     <div class="section-header">
-      <div><div class="section-title">전체 랭킹</div><div class="section-sub">전체 학생 TOP 30</div></div>
+      <div><div class="section-title">전체 랭킹</div><div id="rankingSummary" class="section-sub">매수·매도 이력이 있는 학생만 집계합니다.</div></div>
       <button class="btn btn-outline btn-sm" onclick="loadAllRanking()">↻ 새로고침</button>
     </div>
     <div class="card"><div id="allRankList"><div class="empty-state">로딩 중...</div></div></div>
+    <div class="card">
+      <div class="card-title">투자 이력 없음</div>
+      <p class="section-sub" style="margin-bottom:12px;">매수·매도 이력이 없는 학생은 순위에 포함하지 않습니다.</p>
+      <div id="inactiveStudentList" class="data-list"><div class="empty-state">투자 이력을 확인하는 중...</div></div>
+    </div>
   </div>
 
-<script type="module" src="./admin.js"></script>
+<script type="module" src="./admin.js?v=20261207-login-only"></script>
 </body>
 </html>

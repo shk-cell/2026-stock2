@@ -20,6 +20,12 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email == email;
     }
 
+    // 학생 로그인 ON/OFF 표시용 설정. 변경은 관리자 인증 서버에서 처리한다.
+    match /siteSettings/access {
+      allow get: if true;
+      allow write, list: if false;
+    }
+
     match /users/{email} {
       // 학생: 본인 문서만 조회 가능, 목록(list)은 불가 → 다른 학생 자산 열람 차단
       allow get: if isOwner(email) || isAdmin();
