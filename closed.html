@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>모의투자 · 운영 중지</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f3f6fb;color:#1b2536;font:16px/1.8 "Malgun Gothic",sans-serif}main{max-width:480px;padding:40px 32px;background:white;border:1px solid #dfe6f0;border-radius:16px}small{color:#2563eb}h1{font-size:24px;line-height:1.5;margin:16px 0}p{color:#66768c;margin:12px 0}a{display:inline-block;color:#2563eb;margin-top:20px;text-underline-offset:4px}#connection{font-size:13px}
+  </style>
+</head>
+<body>
+  <main>
+    <small>부평중학교 모의투자</small>
+    <h1>모의투자가 잠시 닫혀 있습니다.</h1>
+    <p>학생 로그인과 거래가 중지된 상태입니다.<br>선생님의 안내를 기다려 주세요.</p>
+    <p id="connection" role="status">운영 상태를 확인하는 중입니다.</p>
+    <a href="login.html">관리자 로그인</a>
+  </main>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+    import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+    import { firebaseConfig } from "./config.js";
+    import { watchSiteAccess } from "./site-access.js";
+    watchSiteAccess(getFirestore(initializeApp(firebaseConfig)), state => {
+      if (state.enabled) location.replace("login.html");
+      document.getElementById("connection").textContent = state.confirmed
+        ? "운영이 재개되면 로그인 화면으로 이동합니다." : "운영 상태를 확인하는 중입니다.";
+    }, () => {
+      document.getElementById("connection").textContent = "연결을 확인한 뒤 새로고침해 주세요.";
+    });
+  </script>
+</body>
+</html>
